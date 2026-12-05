@@ -101,7 +101,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
     <button class="txt" id="t">Probar voz</button>
     </div>
     <button class="txt" id="c">Cerrar</button>
-    <p class="by">Creada por el Mentalista Camilo</p>
+    <p class="by">Creada por el Mentalista Camilo · v4</p>
   </div>
 </div>
 
@@ -114,6 +114,7 @@ const LS=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e
 const SV=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let mode=+LS('mode',1),force=LS('force','');
 if(mode!==2)mode=1;
+let spoken='',dt=null,pend=false,unl=false;
 let audio=true;try{audio=localStorage.getItem('audio')!=='off'}catch(e){}
 let reps=1;
 try{reps=Math.min(9,Math.max(1,parseInt(localStorage.getItem('reps'))||1))}catch(e){}
@@ -136,6 +137,7 @@ function toStr(r){
   return s;
 }
 function equals(){
+  if(mode===1&&op===null&&prev===null&&/^\d{6,8}$/.test(cur)){clearTimeout(dt);checkDate()}
   if(op!==null&&prev!==null){
     const b=parseFloat(cur);
     const r=op==='+'?prev+b:op==='-'?prev-b:op==='*'?prev*b:prev/b;
@@ -152,17 +154,30 @@ function digit(d){
   if(fresh||cur==='Error'){cur='0';fresh=false}
   const n=cur.replace(/[-.]/g,'').length;
   if(cur==='0')cur=d;else if(n<9)cur+=d;
-  if(mode===1&&op===null&&prev===null&&/^\d{8}$/.test(cur))checkDate();
+  clearTimeout(dt);pend=false;
+  if(mode===1&&op===null&&prev===null&&/^\d{6,8}$/.test(cur)){
+    if(cur.length===8)checkDate();else{pend=true;dt=setTimeout(checkDate,900)}
+  }
 }
 // Fecha escrita como DDMMAAAA (ej. 12112060)
+function parseDate(s){
+  const c=s.length===8?[[2,2]]:s.length===7?[[1,2],[2,1]]:s.length===6?[[1,1]]:[];
+  for(const [a,b] of c){
+    const dd=+s.slice(0,a),mm=+s.slice(a,a+b),yy=+s.slice(a+b);
+    const t=Date.UTC(yy,mm-1,dd),d=new Date(t);
+    if(yy>=1900&&mm>=1&&mm<=12&&dd>=1&&d.getUTCDate()===dd&&d.getUTCMonth()===mm-1)return {t,d};
+  }
+  return null;
+}
 function checkDate(){
-  const dd=+cur.slice(0,2),mm=+cur.slice(2,4),yy=+cur.slice(4);
-  const t=Date.UTC(yy,mm-1,dd),c=new Date(t);
-  if(yy<1900||mm<1||mm>12||c.getUTCDate()!==dd||c.getUTCMonth()!==mm-1)return;
+  pend=false;
+  if(!/^\d{6,8}$/.test(cur)||spoken===cur)return;
+  const r=parseDate(cur);if(!r)return;
   const n=new Date(),h=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());
-  const days=Math.round((t-h)/864e5);
+  const days=Math.round((r.t-h)/864e5);
   if(days<1)return;
-  stored={days,dia:DIAS[c.getUTCDay()]};
+  spoken=cur;
+  stored={days,dia:DIAS[r.d.getUTCDay()]};
   speak(`${days} ${days===1?'día':'días'}, cae ${stored.dia}`);
 }
 function speak(txt){
@@ -175,11 +190,16 @@ function speak(txt){
     s.speak(u);
   }
 }
+function unlock(){
+  if(unl||!('speechSynthesis' in window))return;unl=true;
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+}
 function press(k){
-  note.textContent='';
+  note.textContent='';unlock();
+  if(pend&&!/^\d$/.test(k)){clearTimeout(dt);checkDate()}
   if(/^\d$/.test(k))digit(k);
   else if(k==='.'){if(fresh||cur==='Error'){cur='0';fresh=false}if(!cur.includes('.'))cur+='.'}
-  else if(k==='ac'){cur='0';prev=null;op=null;fresh=false}
+  else if(k==='ac'){cur='0';prev=null;op=null;fresh=false;spoken='';clearTimeout(dt)}
   else if(k==='bs'){if(!fresh&&cur!=='Error'){cur=cur.slice(0,-1);if(cur===''||cur==='-')cur='0'}}
   else if(k==='neg'){if(cur!=='0'&&cur!=='Error')cur=cur[0]==='-'?cur.slice(1):'-'+cur}
   else if(k==='pct'){cur=toStr(parseFloat(cur)/100)}
