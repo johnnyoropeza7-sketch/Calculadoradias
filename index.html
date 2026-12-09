@@ -132,7 +132,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
       <input type="file" id="fi" accept="image/*" hidden>
     </div>
     <button class="txt" id="c">Cerrar</button>
-    <p class="by">Creada por el Mentalista Camilo · v6</p>
+    <p class="by">Creada por el Mentalista Camilo · v7</p>
   </div>
 </div>
 
@@ -177,9 +177,20 @@ function group(s){
   i=i.replace(/\B(?=(\d{3})+(?!\d))/g,',');
   return (neg?'-':'')+i+(d!==undefined?'.'+d:'');
 }
+// Modo 3: mientras se suma, la pantalla grande muestra toda la operación (28+12+2,065) como la calculadora real
+function exprMain(){return (mode===3&&chainOk&&op==='+'&&txs.length)?txs.join('+')+'+'+(fresh?'':group(cur)):null}
+function fit(){
+  const av=(numEl.parentElement.clientWidth||0)*.96;
+  let fs=96;numEl.style.fontSize=fs+'px';
+  if(!av)return;
+  while(fs>36&&numEl.getBoundingClientRect().width>av){fs-=2;numEl.style.fontSize=fs+'px'}
+}
 function render(){
-  const t=group(cur);numEl.textContent=t;
-  numEl.style.fontSize=Math.max(44,Math.min(96,96-(t.length-6)*8))+'px';
+  const e=exprMain();
+  numEl.textContent=e!==null?e:group(cur);
+  fit();
+  const ac=document.querySelector('[data-k="ac"]');
+  if(ac)ac.textContent=(e!==null||(cur!=='0'&&!fresh))?'C':'AC';
   document.querySelectorAll('.o[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===op&&fresh));
 }
 function toStr(r){
@@ -296,7 +307,7 @@ function press(k){
   else if(k==='=')equals();
   else setOp(k);
   render();
-  if(mode===3)note.textContent=lastExpr||(txs.length?txs.join('+')+'+'+(fresh?'':group(cur)):'');
+  if(mode===3)note.textContent=lastExpr;
 }
 
 const BS='<svg width="46" height="34" viewBox="0 0 48 36" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h27a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H15L3 18z"/><path d="M24 12l12 12M36 12L24 24"/></svg>';
