@@ -15,7 +15,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;overflow:hidden;touch-action:manipulation}
-.app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 4% calc(env(safe-area-inset-bottom) + 3vw)}
+.app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 4% calc(env(safe-area-inset-bottom) + 3vw);transition:transform .25s,opacity .25s}
+.app.closing{transform:scale(.9);opacity:0}
 .top{display:flex;justify-content:space-between}
 .top i{width:56px;height:56px;border-radius:50%;background:#202020;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center}
 .disp{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding:0 2% 2.5vw;min-height:0}
@@ -60,6 +61,25 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 .pn{margin-top:14px}
 .keys button{position:relative}
 .dt{position:absolute;left:50%;bottom:13%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;opacity:.9;pointer-events:none}
+.ist{font-size:13px!important;margin:0 0 10px!important}
+/* Pantalla falsa */
+#home,#pick{position:fixed;inset:0;background:#000}
+#home{z-index:4;opacity:0;transition:opacity .25s}
+#home.in{opacity:1}
+#home canvas,#pick canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#pick{z-index:7}
+.pt,.pb{position:absolute;left:0;right:0;background:rgba(0,0,0,.78);padding:10px 12px;text-align:center}
+.pt{top:0;padding-top:calc(env(safe-area-inset-top) + 10px)}
+.pb{bottom:0;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+.chips{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+.chip{border:1px solid #555;background:none;color:#fff;border-radius:16px;padding:7px 11px;font-size:14px}
+.chip.sel{border-color:#f19a37;background:#2a2118}
+.ph{font-size:12.5px;color:#aeaeb2;line-height:1.3}
+.sl{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:6px;font-size:13px;margin:3px 0;text-align:left}
+.sl input{width:100%;accent-color:#f19a37}
+.pbtn{display:flex;gap:8px;margin-top:6px}
+.pbtn button{flex:1;border:0;border-radius:12px;padding:10px;font-size:16px;background:#333;color:#fff}
+.pbtn .ok{background:#f19a37;color:#000;font-weight:600}
 </style>
 </head>
 <body>
@@ -79,7 +99,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
   <div class="t">Calculadora</div>
   <div class="c">por el Mentalista Camilo</div>
 </div>
-<div class="app">
+<div class="app" id="app">
   <div class="top">
     <i><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#f7f7f7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="17" r="13.5"/><path d="M17 7.500v10H9.500"/></svg></i>
     <i><svg width="21" height="30" viewBox="0 0 28 40"><rect width="28" height="40" rx="5.500" fill="#f7f7f7"/><rect x="4" y="4.300" width="20" height="8.400" rx="2.200" fill="#202020"/><g fill="#202020"><circle cx="6.300" cy="18.900" r="2.500"/><circle cx="14" cy="18.900" r="2.500"/><circle cx="21.700" cy="18.900" r="2.500"/><circle cx="6.300" cy="26" r="2.500"/><circle cx="14" cy="26" r="2.500"/><circle cx="21.700" cy="26" r="2.500"/><circle cx="6.300" cy="33.600" r="2.500"/><circle cx="14" cy="33.600" r="2.500"/><circle cx="21.700" cy="33.600" r="2.500"/></g></svg></i>
@@ -88,20 +108,49 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
   <div class="keys" id="keys"></div>
 </div>
 
+<div id="home" hidden><canvas id="hc"></canvas></div>
+
 <div id="set" hidden>
   <div class="card">
     <h2>Ajustes</h2>
     <div class="aud"><span>Audio</span><button class="sw on" id="sw" aria-label="Audio"></button></div>
     <button class="mode" data-m="1">1 · Días hasta una fecha</button>
     <button class="mode" data-m="2">2 · Resultado forzado</button>
+    <button class="mode" data-m="3">3 · Suma día + mes + año</button>
     <div id="p2" class="pn" hidden><p>Resultado que saldrá al dar igual</p><input class="inp" id="fv" inputmode="decimal" placeholder="0" autocomplete="off"></div>
     <div id="rp" class="pn">
     <p>Veces que se repite el aviso por el auricular</p>
     <div class="row"><button id="m">−</button><span id="rv">1</span><button id="p">+</button></div>
     <button class="txt" id="t">Probar voz</button>
     </div>
+    <div class="pn">
+      <p>Pantalla falsa · se abre con dos toques seguidos sobre los números (arriba de las teclas). Con dos toques en ella vuelves a la calculadora.</p>
+      <button class="fmt" id="bimg">📷 Cargar foto de mi fondo de pantalla</button>
+      <button class="fmt" id="bpos">📍 Elegir dónde poner los datos</button>
+      <button class="fmt" id="bdel">Quitar foto (usar fondo de ejemplo)</button>
+      <p class="ist" id="ist"></p>
+      <input type="file" id="fi" accept="image/*" hidden>
+    </div>
     <button class="txt" id="c">Cerrar</button>
-    <p class="by">Creada por el Mentalista Camilo · v4</p>
+    <p class="by">Creada por el Mentalista Camilo · v5</p>
+  </div>
+</div>
+
+<div id="pick" hidden>
+  <canvas id="pc"></canvas>
+  <div class="pt">
+    <div class="chips">
+      <button class="chip sel" data-i="0">1 · Resultado</button>
+      <button class="chip" data-i="1">2 · Días</button>
+      <button class="chip" data-i="2">3 · Día que cae</button>
+    </div>
+    <div class="ph">Elige el dato y toca la pantalla justo donde está el nombre de un icono. El texto original se tapa con el fondo.</div>
+  </div>
+  <div class="pb">
+    <div class="sl"><span>Ancho</span><input type="range" id="sbw" min="0.10" max="0.30" step="0.005"></div>
+    <div class="sl"><span>Alto</span><input type="range" id="sbh" min="0.02" max="0.08" step="0.0025"></div>
+    <div class="sl"><span>Letra</span><input type="range" id="sts" min="0.02" max="0.05" step="0.001"></div>
+    <div class="pbtn"><button id="pdk">Texto: blanco</button><button class="ok" id="pok">Listo</button></div>
   </div>
 </div>
 
@@ -111,10 +160,11 @@ const $=id=>document.getElementById(id);
 const numEl=$('num'),note=$('note');
 let cur='0',prev=null,op=null,fresh=false,stored=null;
 const LS=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
-const SV=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-let mode=+LS('mode',1),force=LS('force','');
-if(mode!==2)mode=1;
+const SV=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+let mode=+LS('mode',3),force=LS('force','');
+if(mode!==2&&mode!==3)mode=1;
 let spoken='',dt=null,pend=false,unl=false;
+let terms=[],chainOk=true,info=null;
 let audio=true;try{audio=localStorage.getItem('audio')!=='off'}catch(e){}
 let reps=1;
 try{reps=Math.min(9,Math.max(1,parseInt(localStorage.getItem('reps'))||1))}catch(e){}
@@ -136,8 +186,7 @@ function toStr(r){
   if(s.includes('e')||s.replace(/[-.]/g,'').length>9)s=r.toExponential(3);
   return s;
 }
-function equals(){
-  if(mode===1&&op===null&&prev===null&&/^\d{6,8}$/.test(cur)){clearTimeout(dt);checkDate()}
+function calc(){
   if(op!==null&&prev!==null){
     const b=parseFloat(cur);
     const r=op==='+'?prev+b:op==='-'?prev-b:op==='*'?prev*b:prev/b;
@@ -146,8 +195,19 @@ function equals(){
   }
   prev=null;op=null;fresh=true;
 }
+function equals(){
+  if(mode===1&&op===null&&prev===null&&/^\d{6,8}$/.test(cur)){clearTimeout(dt);checkDate()}
+  let t=null;
+  if(mode===3&&chainOk&&op==='+'&&prev!==null){t=terms.slice();if(!fresh)t.push(parseFloat(cur))}
+  calc();
+  if(t&&t.length===3)trySum(t);
+  terms=[];chainOk=true;
+}
 function setOp(k){
-  if(op!==null&&prev!==null&&!fresh)equals();
+  if(!fresh)terms.push(parseFloat(cur));
+  else if(terms.length===0&&prev===null)terms.push(parseFloat(cur));
+  if(k!=='+')chainOk=false;
+  if(op!==null&&prev!==null&&!fresh)calc();
   prev=parseFloat(cur);op=k;fresh=true;
 }
 function digit(d){
@@ -159,6 +219,12 @@ function digit(d){
     if(cur.length===8)checkDate();else{pend=true;dt=setTimeout(checkDate,900)}
   }
 }
+function dayDiff(t){
+  const n=new Date(),h=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());
+  return Math.round((t-h)/864e5);
+}
+function dTxt(d){return d>1?group(String(d))+' días':d===1?'1 día':d===0?'Hoy':'Hace '+group(String(-d))+' días'}
+function dSay(d){return d>1?`faltan ${d} días`:d===1?'falta 1 día':d===0?'es hoy':`pasaron ${-d} días`}
 // Fecha escrita como DDMMAAAA (ej. 12112060)
 function parseDate(s){
   const c=s.length===8?[[2,2]]:s.length===7?[[1,2],[2,1]]:s.length===6?[[1,1]]:[];
@@ -173,12 +239,28 @@ function checkDate(){
   pend=false;
   if(!/^\d{6,8}$/.test(cur)||spoken===cur)return;
   const r=parseDate(cur);if(!r)return;
-  const n=new Date(),h=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());
-  const days=Math.round((r.t-h)/864e5);
+  const days=dayDiff(r.t);
   if(days<1)return;
   spoken=cur;
   stored={days,dia:DIAS[r.d.getUTCDay()]};
+  info={res:null,days:dTxt(days),dia:stored.dia};
   speak(`${days} ${days===1?'día':'días'}, cae ${stored.dia}`);
+}
+// Modo 3: día + mes + año (en el orden que se quiera; el año es el de 4 cifras)
+function trySum(t){
+  if(!t.every(Number.isInteger))return;
+  const yi=t.findIndex(v=>v>=1000&&v<=9999);if(yi<0)return;
+  const y=t[yi],r=t.filter((_,i)=>i!==yi);
+  let f=null;
+  for(const [dd,mm] of [[r[0],r[1]],[r[1],r[0]]]){
+    const x=Date.UTC(y,mm-1,dd),q=new Date(x);
+    if(mm>=1&&mm<=12&&dd>=1&&q.getUTCDate()===dd&&q.getUTCMonth()===mm-1){f={x,q};break}
+  }
+  if(!f)return;
+  const days=dayDiff(f.x),dia=DIAS[f.q.getUTCDay()],sum=t[0]+t[1]+t[2];
+  stored=days>=1?{days,dia}:null;
+  info={res:group(String(sum)),days:dTxt(days),dia};
+  speak(`Resultado ${sum}. ${dSay(days)}. Cae ${dia}.`);
 }
 function speak(txt){
   if(!audio||!('speechSynthesis' in window))return;
@@ -199,7 +281,7 @@ function press(k){
   if(pend&&!/^\d$/.test(k)){clearTimeout(dt);checkDate()}
   if(/^\d$/.test(k))digit(k);
   else if(k==='.'){if(fresh||cur==='Error'){cur='0';fresh=false}if(!cur.includes('.'))cur+='.'}
-  else if(k==='ac'){cur='0';prev=null;op=null;fresh=false;spoken='';clearTimeout(dt)}
+  else if(k==='ac'){cur='0';prev=null;op=null;fresh=false;spoken='';terms=[];chainOk=true;clearTimeout(dt)}
   else if(k==='bs'){if(!fresh&&cur!=='Error'){cur=cur.slice(0,-1);if(cur===''||cur==='-')cur='0'}}
   else if(k==='neg'){if(cur!=='0'&&cur!=='Error')cur=cur[0]==='-'?cur.slice(1):'-'+cur}
   else if(k==='pct'){cur=toStr(parseFloat(cur)/100)}
@@ -238,7 +320,158 @@ eq.addEventListener('pointerdown',()=>{
 eq.addEventListener('click',()=>{if(long){long=false;return}press('=')});
 eq.addEventListener('contextmenu',e=>e.preventDefault());
 
-// Ajustes ocultos: deslizar con 3 dedos
+/* ================= PANTALLA FALSA ================= */
+const DW=1080,DH=2340;
+const gyR=r=>.125*DH+r*.145*DH, ICON=.175*DW;
+const labC=r=>gyR(r)+ICON+.012*DH+.021*DW;
+function defPos(){return [0,1,2].map(c=>({x:(c+.5)/4,y:labC(1)/DH}))}
+let cfg=null;
+try{cfg=JSON.parse(LS('home',''))}catch(e){}
+if(!cfg||typeof cfg!=='object')cfg={};
+if(!Array.isArray(cfg.pos)||cfg.pos.length!==3)cfg.pos=defPos();
+cfg.bw=+cfg.bw||.21;cfg.bh=+cfg.bh||.045;cfg.ts=+cfg.ts||.031;cfg.dark=!!cfg.dark;
+const saveCfg=()=>SV('home',JSON.stringify(cfg));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function defaultBase(){
+  const c=document.createElement('canvas');c.width=DW;c.height=DH;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,DW,DH);
+  g.addColorStop(0,'#1d4e6b');g.addColorStop(.5,'#5b3f8c');g.addColorStop(1,'#c2587a');
+  x.fillStyle=g;x.fillRect(0,0,DW,DH);
+  const names=['Mensajes','Fotos','Cámara','Mapas','Reloj','Clima','Notas','Música','Ajustes','Salud','Archivos','Cartera','Mail','Libros','Tienda','Teléfono'];
+  const cols=['#34c759','#ff9f0a','#8e8e93','#0a84ff','#1c1c1e','#32ade6','#ffd60a','#ff375f','#8e8e93','#ff453a','#0a84ff','#1c1c1e','#0a84ff','#ff9f0a','#0a84ff','#34c759'];
+  x.textAlign='center';x.textBaseline='middle';
+  x.fillStyle='#fff';x.font='600 '+(.034*DW)+'px -apple-system,Helvetica,Arial,sans-serif';x.fillText('9:41',.14*DW,.03*DH);
+  for(let r=0;r<4;r++)for(let k=0;k<4;k++){
+    const i=r*4+k,cx=(k+.5)*DW/4;
+    x.fillStyle=cols[i];rr(x,cx-ICON/2,gyR(r),ICON,ICON,ICON*.23);x.fill();
+    x.save();x.fillStyle='#fff';x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=6;
+    x.font='500 '+(.031*DW)+'px -apple-system,Helvetica,Arial,sans-serif';
+    x.fillText(names[i],cx,labC(r));x.restore();
+  }
+  x.fillStyle='rgba(255,255,255,.22)';rr(x,.04*DW,.885*DH,.92*DW,.1*DH,.06*DW);x.fill();
+  for(let k=0;k<4;k++){x.fillStyle=cols[[15,0,2,1][k]];rr(x,(k+.5)*DW/4-ICON/2,.885*DH+(.1*DH-ICON)/2,ICON,ICON,ICON*.23);x.fill()}
+  return c;
+}
+let baseP=null;
+function getBase(){
+  if(baseP)return baseP;
+  baseP=new Promise(res=>{
+    const d=LS('bg','');
+    if(!d){res(defaultBase());return}
+    const im=new Image();
+    im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);res(c)};
+    im.onerror=()=>res(defaultBase());
+    im.src=d;
+  });
+  return baseP;
+}
+// Dibuja el fondo y, en cada posición elegida, tapa el nombre original (rellena con el fondo) y escribe el dato
+async function drawHome(cv,texts,active){
+  const b=await getBase(),W=b.width,H=b.height;
+  cv.width=W;cv.height=H;
+  const x=cv.getContext('2d'),bx=b.getContext('2d');
+  x.drawImage(b,0,0);
+  const w=Math.round(cfg.bw*W),h=Math.round(cfg.bh*W),gap=Math.max(2,Math.round(.006*W));
+  texts.forEach((txt,i)=>{
+    if(txt==null)return;
+    const p=cfg.pos[i];
+    const left=clamp(Math.round(p.x*W-w/2),0,W-w),top=clamp(Math.round(p.y*H-h/2),0,H-h);
+    const ty=clamp(top-gap,0,H-1),by=clamp(top+h+gap,0,H-1);
+    const a=bx.getImageData(left,ty,w,1).data,c=bx.getImageData(left,by,w,1).data;
+    const im=x.createImageData(w,h);
+    for(let r=0;r<h;r++){
+      const f=(r+.5)/h;
+      for(let col=0;col<w;col++){
+        const o=(r*w+col)*4;
+        for(let k=0;k<3;k++)im.data[o+k]=a[col*4+k]*(1-f)+c[col*4+k]*f;
+        im.data[o+3]=255;
+      }
+    }
+    x.putImageData(im,left,top);
+    let fs=cfg.ts*W;
+    const font=s=>`500 ${s}px -apple-system,"SF Pro Text",Helvetica,Arial,sans-serif`;
+    x.font=font(fs);
+    while(x.measureText(txt).width>w*.98&&fs>8){fs-=1;x.font=font(fs)}
+    x.save();
+    x.textAlign='center';x.textBaseline='middle';
+    x.fillStyle=cfg.dark?'#000':'#fff';
+    if(!cfg.dark){x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=fs*.15}
+    x.fillText(txt,left+w/2,top+h/2+fs*.04);
+    x.restore();
+    if(active===i){x.save();x.strokeStyle='#f19a37';x.lineWidth=Math.max(2,W*.003);x.setLineDash([W*.012,W*.008]);x.strokeRect(left,top,w,h);x.restore()}
+  });
+}
+
+// Ir a la pantalla falsa / volver a la calculadora (dos toques seguidos)
+let onHome=false;
+async function goHome(){
+  if(onHome)return;onHome=true;
+  await drawHome($('hc'),info?[info.res,info.days,info.dia]:[null,null,null],-1);
+  const h=$('home');h.hidden=false;void h.offsetWidth;h.classList.add('in');
+  $('app').classList.add('closing');
+}
+function goCalc(){
+  if(!onHome)return;onHome=false;
+  const h=$('home');h.classList.remove('in');$('app').classList.remove('closing');
+  setTimeout(()=>{if(!onHome)h.hidden=true},260);
+}
+function dtap(fn){
+  let lt=0,lx=0,ly=0;
+  return e=>{
+    const n=Date.now();
+    if(n-lt<350&&Math.hypot(e.clientX-lx,e.clientY-ly)<60){lt=0;fn()}
+    else{lt=n;lx=e.clientX;ly=e.clientY}
+  };
+}
+document.querySelector('.disp').addEventListener('click',dtap(goHome));
+document.querySelector('.top').addEventListener('click',dtap(goHome));
+$('home').addEventListener('click',dtap(goCalc));
+
+// Selector de posiciones
+let act=0,rq=0;
+const SAMP=['2,083','11,680 días','lunes'];
+function drawPick(){cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>drawHome($('pc'),SAMP,act))}
+function syncPick(){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('sel',+c.dataset.i===act));
+  $('sbw').value=cfg.bw;$('sbh').value=cfg.bh;$('sts').value=cfg.ts;
+  $('pdk').textContent='Texto: '+(cfg.dark?'negro':'blanco');
+}
+$('bpos').addEventListener('click',()=>{$('pick').hidden=false;syncPick();drawPick()});
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{act=+c.dataset.i;syncPick();drawPick()}));
+$('pc').addEventListener('click',e=>{
+  const cv=$('pc'),r=cv.getBoundingClientRect(),W=cv.width,H=cv.height;
+  if(W<=300)return;
+  const s=Math.max(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2;
+  cfg.pos[act]={x:clamp((e.clientX-r.left-ox)/s/W,0,1),y:clamp((e.clientY-r.top-oy)/s/H,0,1)};
+  saveCfg();drawPick();
+});
+[['sbw','bw'],['sbh','bh'],['sts','ts']].forEach(([id,k])=>$(id).addEventListener('input',e=>{cfg[k]=+e.target.value;saveCfg();drawPick()}));
+$('pdk').addEventListener('click',()=>{cfg.dark=!cfg.dark;saveCfg();syncPick();drawPick()});
+$('pok').addEventListener('click',()=>{$('pick').hidden=true});
+
+// Cargar / quitar foto del fondo
+$('bimg').addEventListener('click',()=>$('fi').click());
+$('fi').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{
+    const k=Math.min(1,1080/im.naturalWidth),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    const ok=SV('bg',c.toDataURL('image/jpeg',.85));
+    if(!ok)try{localStorage.removeItem('bg')}catch(err){}
+    baseP=Promise.resolve(c);
+    $('ist').textContent=ok?'Foto guardada ✓ Ahora elige dónde poner los datos.':'La foto no cupo en la memoria del teléfono: solo sirve hasta cerrar la app.';
+    URL.revokeObjectURL(u);
+  };
+  im.onerror=()=>{$('ist').textContent='No se pudo leer esa imagen.';URL.revokeObjectURL(u)};
+  im.src=u;e.target.value='';
+});
+$('bdel').addEventListener('click',()=>{try{localStorage.removeItem('bg')}catch(e){}baseP=null;paintSet()});
+
+/* ================= AJUSTES ================= */
 let g=null;
 const avg=t=>({x:[...t].reduce((a,c)=>a+c.clientX,0)/t.length,y:[...t].reduce((a,c)=>a+c.clientY,0)/t.length});
 addEventListener('touchstart',e=>{if(e.touches.length>=3){const a=avg(e.touches);g={s:a,l:a}}},{passive:true});
@@ -262,12 +495,13 @@ function setReps(n){
 }
 $('m').addEventListener('click',()=>setReps(reps-1));
 $('p').addEventListener('click',()=>setReps(reps+1));
-$('t').addEventListener('click',()=>speak('11680 días, cae lunes'));
-$('c').addEventListener('click',()=>{speechSynthesis.cancel();$('set').hidden=true});
+$('t').addEventListener('click',()=>speak(mode===3?'Resultado 2083. Faltan 11680 días. Cae lunes.':'11680 días, cae lunes'));
+$('c').addEventListener('click',()=>{if('speechSynthesis' in window)speechSynthesis.cancel();$('set').hidden=true});
 function paintSet(){
   document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('sel',+b.dataset.m===mode));
-  $('rp').hidden=mode!==1;$('p2').hidden=mode!==2;
+  $('rp').hidden=mode===2;$('p2').hidden=mode!==2;
   $('fv').value=force;paintAudio();
+  $('ist').textContent=LS('bg','')?'Usando tu foto de fondo.':'Usando un fondo de ejemplo (carga tu foto).';
 }
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{mode=+b.dataset.m;SV('mode',mode);paintSet()}));
 $('fv').addEventListener('input',e=>{force=e.target.value.replace(/[^0-9.\-]/g,'');SV('force',force)});
